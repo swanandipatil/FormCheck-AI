@@ -1,9 +1,16 @@
+import { useEffect } from 'react';
 import { useSessionStore } from './store/sessionStore';
 import { Dashboard } from './components/Dashboard';
 import { AnalyzeScreen } from './components/AnalyzeScreen';
+import { preloadPose } from './lib/poseEstimator';
 
 function App() {
   const { activeScreen, setScreen, startSession, setExercise } = useSessionStore();
+
+  // Preload MediaPipe Pose models in the background on initial application mount
+  useEffect(() => {
+    preloadPose();
+  }, []);
 
   const handleStartDefault = () => {
     setExercise('squat');
