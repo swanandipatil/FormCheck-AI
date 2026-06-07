@@ -1,29 +1,28 @@
-# Logs
-logs
+# Built outputs
+**/build/
+*.apk
+*.aar
+*.ap_
+
+# Gradle files
+.gradle/
+/local.properties
+/.gradle
+/build
+/app/build
+
+# Log Files
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# Android Studio local files (.idea, workspace.xml, etc.)
+.idea/
+*.iml
+.navigation/
+captures/
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# Keystore files
+*.jks
+*.keystore
+
+# OS files
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# Secrets & Environment variables
-.env
-*.env
-

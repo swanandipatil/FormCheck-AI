@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand colors -->
+    <color name="coral_primary">#CC785C</color>
+    <color name="coral_primary_active">#A9583E</color>
+    <color name="cream_canvas">#FAF9F5</color>
+    <color name="surface_card">#EFE9DE</color>
+    <color name="surface_dark">#181715</color>
+    <color name="ink_text">#141413</color>
+    <color name="muted_text">#6C6A64</color>
+    <color name="hairline">#E6DFD8</color>
+    
+    <!-- Joint highlighting colors -->
+    <color name="success_green">#5DB872</color>
+    <color name="warning_amber">#D4A017</color>
+    <color name="error_red">#C64545</color>
+</resources>

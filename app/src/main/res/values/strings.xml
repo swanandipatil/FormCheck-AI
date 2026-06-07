@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FormCheck AI</string>
+    <string name="title_dashboard">Dashboard</string>
+    <string name="title_squat">Squat</string>
+    <string name="title_pushup">Push-up</string>
+    <string name="title_lunge">Lunge</string>
+</resources>
