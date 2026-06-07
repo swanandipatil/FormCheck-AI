@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,7 +58,9 @@ import com.formcheck.ai.domain.analyzers.FormState
 import com.formcheck.ai.domain.analyzers.LungeAnalyzer
 import com.formcheck.ai.domain.analyzers.PushupAnalyzer
 import com.formcheck.ai.domain.analyzers.SquatAnalyzer
+import com.formcheck.ai.domain.analyzers.ExerciseRulesRegistry
 import com.formcheck.ai.domain.repcounter.RepCounter
+import androidx.compose.foundation.clickable
 import com.formcheck.ai.pose.PoseDetectorProcessor
 import com.formcheck.ai.pose.PoseSkeletonCanvas
 import com.formcheck.ai.ui.screens.components.CheckpointList
@@ -82,6 +85,8 @@ enum class WorkoutState {
 fun WorkoutScreen(
     exerciseType: String,
     targetRepGoal: Int,
+    routineName: String? = null,
+    routineProgress: String? = null,
     onEndSession: (Int, Int, Int, Int, List<RepLog>) -> Unit, // reps, avgScore, durationSeconds, targetGoal, repHistory
     onSpeakFeedback: (String) -> Unit,
     onPlayRepBeep: () -> Unit,
@@ -98,7 +103,10 @@ fun WorkoutScreen(
     var elapsedSeconds by remember { mutableIntStateOf(0) }
     var repsCount by remember { mutableIntStateOf(0) }
     val repScores = remember { mutableListOf<Int>() }
+    val frameScores = remember { mutableListOf<Int>() }
     var hasGoalBeenReached by remember { mutableStateOf(false) }
+    var activeCombo by remember { mutableIntStateOf(0) }
+    var currentTargetGoal by remember { mutableStateOf(targetRepGoal) }
 
     // Real-time Pose States
     var currentLandmarks by remember { mutableStateOf<List<Point3D>>(emptyList()) }
@@ -106,16 +114,24 @@ fun WorkoutScreen(
     var srcHeight by remember { mutableIntStateOf(0) }
     var formState by remember { mutableStateOf<FormState?>(null) }
 
+    val isStaticHold = remember(exerciseType) {
+        ExerciseRulesRegistry.getInfo(exerciseType)?.isStaticHold == true
+    }
+
     // State machine instances
     val repCounter = remember { RepCounter(exerciseType) }
     var currentPhaseString by remember { mutableStateOf("standing") }
 
     // Timer effect
-    LaunchedEffect(workoutState) {
+    LaunchedEffect(workoutState, currentTargetGoal) {
         if (workoutState == WorkoutState.ACTIVE) {
             while (true) {
                 delay(1000)
                 elapsedSeconds++
+                if (isStaticHold && elapsedSeconds >= currentTargetGoal && !hasGoalBeenReached) {
+                    hasGoalBeenReached = true
+                    onPlayGoalReachedChime()
+                }
             }
         }
     }
@@ -164,32 +180,55 @@ fun WorkoutScreen(
 
                 if (workoutState == WorkoutState.ACTIVE) {
                     // Analyze current frame posture
-                    val frameState = when (exerciseType) {
-                        "pushup" -> PushupAnalyzer.analyze(landmarks, currentPhaseString)
-                        "lunge" -> LungeAnalyzer.analyze(landmarks, currentPhaseString)
-                        else -> SquatAnalyzer.analyze(landmarks, currentPhaseString) // default squat
-                    }
+                    val frameState = ExerciseRulesRegistry.analyze(exerciseType, landmarks, currentPhaseString)
 
                     if (frameState.isValid) {
                         formState = frameState
-                        // Pass angle to rep state machine tick
-                        val angle = when (exerciseType) {
-                            "pushup" -> frameState.angles["elbow"] ?: 180.0
-                            "lunge" -> minOf(frameState.angles["leftKnee"] ?: 180.0, frameState.angles["rightKnee"] ?: 180.0)
-                            else -> frameState.angles["knee"] ?: 180.0
-                        }
+                        frameScores.add(frameState.overallScore)
 
-                        val repResult = repCounter.tick(angle, frameState.overallScore.toDouble())
-                        currentPhaseString = repResult.phase.toString()
+                        if (!isStaticHold) {
+                            // Pass angle to rep state machine tick
+                            val angle = when (exerciseType) {
+                                "jumping_jacks" -> frameState.angles["arms"] ?: 180.0
+                                "arm_circles" -> frameState.angles["elbows"] ?: 180.0
+                                "torso_twists" -> frameState.angles["twist"] ?: 180.0
+                                "hip_circles" -> frameState.angles["hip"] ?: 180.0
+                                "high_knees" -> frameState.angles["knee_lift"] ?: 180.0
+                                "butt_kicks" -> frameState.angles["knee_flex"] ?: 180.0
+                                "pushup" -> frameState.angles["elbow"] ?: 180.0
+                                "pike_pushup" -> frameState.angles["elbow"] ?: 180.0
+                                "tricep_dips" -> frameState.angles["elbow"] ?: 180.0
+                                "shoulder_taps" -> frameState.angles["elbow"] ?: 180.0
+                                "bicep_curl" -> frameState.angles["elbow"] ?: 180.0
+                                "lunge" -> minOf(frameState.angles["leftKnee"] ?: 180.0, frameState.angles["rightKnee"] ?: 180.0)
+                                "sumo_squat" -> frameState.angles["knee"] ?: 180.0
+                                "glute_bridge" -> frameState.angles["hip"] ?: 180.0
+                                "side_lunges" -> minOf(frameState.angles["leftKnee"] ?: 180.0, frameState.angles["rightKnee"] ?: 180.0)
+                                "calf_raises" -> frameState.angles["ankle"] ?: 180.0
+                                "bicycle_crunches" -> minOf(frameState.angles["leftKnee"] ?: 180.0, frameState.angles["rightKnee"] ?: 180.0)
+                                "mountain_climbers" -> frameState.angles["hip"] ?: 180.0
+                                "bird_dog" -> frameState.angles["arm"] ?: 180.0
+                                else -> frameState.angles["knee"] ?: 180.0
+                            }
 
-                        if (repResult.justCompleted) {
-                            repsCount = repResult.repCount
-                            repScores.add(repResult.lastRepScore)
-                            onPlayRepBeep()
+                            val repResult = repCounter.tick(angle, frameState.overallScore.toDouble())
+                            currentPhaseString = repResult.phase.toString()
 
-                            if (repResult.repCount >= targetRepGoal && !hasGoalBeenReached) {
-                                hasGoalBeenReached = true
-                                onPlayGoalReachedChime()
+                            if (repResult.justCompleted) {
+                                repsCount = repResult.repCount
+                                repScores.add(repResult.lastRepScore)
+                                onPlayRepBeep()
+
+                                if (repResult.lastRepScore >= 85) {
+                                    activeCombo++
+                                } else {
+                                    activeCombo = 0
+                                }
+
+                                if (repResult.repCount >= currentTargetGoal && !hasGoalBeenReached) {
+                                    hasGoalBeenReached = true
+                                    onPlayGoalReachedChime()
+                                }
                             }
                         }
                     } else {
@@ -223,12 +262,30 @@ fun WorkoutScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Text(
-                    text = exerciseType.replaceFirstChar { it.uppercaseChar() } + " Session",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = exerciseType.split("_").joinToString(" ") { it.replaceFirstChar { c -> c.uppercaseChar() } },
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    if (routineProgress != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "($routineProgress)",
+                            color = CoralPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+                if (routineName != null) {
+                    Text(
+                        text = routineName,
+                        color = Color.White.copy(alpha = 0.5f),
+                        fontSize = 12.sp
+                    )
+                }
                 val min = elapsedSeconds / 60
                 val sec = elapsedSeconds % 60
                 Text(
@@ -241,11 +298,22 @@ fun WorkoutScreen(
 
             Button(
                 onClick = {
-                    val avg = if (repScores.isNotEmpty()) repScores.average().toInt() else 0
-                    val history = repScores.mapIndexed { idx, score ->
-                        RepLog(timestamp = System.currentTimeMillis() + idx, score = score)
+                    val avg = if (isStaticHold) {
+                        if (frameScores.isNotEmpty()) frameScores.average().toInt() else 100
+                    } else {
+                        if (repScores.isNotEmpty()) repScores.average().toInt() else 0
                     }
-                    onEndSession(repsCount, avg, elapsedSeconds, targetRepGoal, history)
+                    val history = if (isStaticHold) {
+                        frameScores.mapIndexed { idx, score ->
+                            RepLog(timestamp = System.currentTimeMillis() + idx, score = score)
+                        }
+                    } else {
+                        repScores.mapIndexed { idx, score ->
+                            RepLog(timestamp = System.currentTimeMillis() + idx, score = score)
+                        }
+                    }
+                    val finalReps = if (isStaticHold) elapsedSeconds else repsCount
+                    onEndSession(finalReps, avg, elapsedSeconds, currentTargetGoal, history)
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = CoralPrimary,
@@ -424,36 +492,104 @@ fun WorkoutScreen(
                     }
                 }
 
-                // Rep Count Panel
+                // Rep/Hold Panel
                 Box(
                     modifier = Modifier
                         .background(SurfaceDark.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                         .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
                         .padding(16.dp)
                         .weight(1f)
-                        .height(116.dp),
+                        .heightIn(min = 116.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "REPETITIONS",
+                            text = if (isStaticHold) "HOLD TIME" else "REPETITIONS",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White.copy(alpha = 0.5f)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "$repsCount / $targetRepGoal",
+                            text = if (isStaticHold) "$elapsedSeconds / ${currentTargetGoal}s" else "$repsCount / $currentTargetGoal",
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
                             color = CoralPrimary
                         )
-                        Text(
-                            text = currentPhaseString.uppercase(),
-                            fontSize = 9.sp,
-                            color = Color.White.copy(alpha = 0.4f),
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        
+                        // Goal Adjuster
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 2.dp)
+                        ) {
+                            Text(
+                                text = "−",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier
+                                    .clickable {
+                                        if (currentTargetGoal > 5) {
+                                            currentTargetGoal -= 5
+                                        } else if (currentTargetGoal > 1) {
+                                            currentTargetGoal -= 1
+                                        }
+                                    }
+                                    .padding(horizontal = 6.dp)
+                            )
+                            Text(
+                                text = "GOAL",
+                                fontSize = 9.sp,
+                                color = Color.White.copy(alpha = 0.4f),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "+",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier
+                                    .clickable {
+                                        if (currentTargetGoal >= 5) {
+                                            currentTargetGoal += 5
+                                        } else {
+                                            currentTargetGoal += 1
+                                        }
+                                    }
+                                    .padding(horizontal = 6.dp)
+                            )
+                        }
+
+                        if (!isStaticHold) {
+                            Text(
+                                text = currentPhaseString.uppercase(),
+                                fontSize = 9.sp,
+                                color = Color.White.copy(alpha = 0.4f),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        if (activeCombo >= 2) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(CoralPrimary.copy(alpha = 0.2f))
+                                    .border(1.dp, CoralPrimary.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text("🔥", fontSize = 10.sp)
+                                Text(
+                                    text = "$activeCombo COMBO",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CoralPrimary
+                                )
+                            }
+                        }
                     }
                 }
             }

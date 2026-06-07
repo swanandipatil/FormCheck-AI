@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.formcheck.ai.data.RepLog
 import com.formcheck.ai.data.WorkoutSessionEntity
+import com.formcheck.ai.domain.analyzers.ExerciseRulesRegistry
 import com.formcheck.ai.ui.screens.DashboardScreen
 import com.formcheck.ai.ui.screens.WorkoutScreen
 import com.formcheck.ai.ui.screens.components.SummaryDialog
@@ -75,6 +76,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 var selectedExercise by remember { mutableStateOf("squat") }
                 var targetGoal by remember { mutableStateOf(10) }
 
+                // Routine playlist tracking states
+                var activeRoutineId by remember { mutableStateOf<String?>(null) }
+                var remainingExercises by remember { mutableStateOf<List<String>>(emptyList()) }
+
+                // Custom dynamic routine playlist: List of Pair(exerciseKey, customGoal)
+                var customRoutineList by remember { mutableStateOf<List<Pair<String, Int>>>(emptyList()) }
+                var customRoutineName by remember { mutableStateOf<String?>(null) }
+                var customRoutineTotalSize by remember { mutableStateOf(0) }
+
                 // Dialog states
                 var showSummaryDialog by remember { mutableStateOf(false) }
                 var summaryReps by remember { mutableStateOf(0) }
@@ -90,10 +100,51 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 onStartWorkout = { exercise, goal ->
                                     selectedExercise = exercise
                                     targetGoal = goal
+                                    activeRoutineId = null
+                                    remainingExercises = emptyList()
+                                    customRoutineList = emptyList()
+                                    customRoutineName = null
+                                    customRoutineTotalSize = 0
                                     if (isCameraPermissionGranted.value) {
                                         activeScreen = "workout"
                                     } else {
                                         requestPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    }
+                                },
+                                onStartRoutine = { routineId ->
+                                    val routine = prePlannedRoutines.find { it.id == routineId }
+                                    if (routine != null && routine.exercises.isNotEmpty()) {
+                                        activeRoutineId = routine.id
+                                        val firstEx = routine.exercises.first()
+                                        selectedExercise = firstEx
+                                        targetGoal = ExerciseRulesRegistry.getInfo(firstEx)?.defaultGoal ?: 10
+                                        remainingExercises = routine.exercises.drop(1)
+                                        customRoutineList = emptyList()
+                                        customRoutineName = null
+                                        customRoutineTotalSize = 0
+                                        if (isCameraPermissionGranted.value) {
+                                            activeScreen = "workout"
+                                        } else {
+                                            requestPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                        }
+                                    }
+                                },
+                                onStartCustomRoutine = { categoryName, exercisesWithGoals ->
+                                    if (exercisesWithGoals.isNotEmpty()) {
+                                        customRoutineList = exercisesWithGoals
+                                        customRoutineName = categoryName
+                                        customRoutineTotalSize = exercisesWithGoals.size
+                                        activeRoutineId = null
+                                        remainingExercises = emptyList()
+                                        
+                                        val firstPair = exercisesWithGoals.first()
+                                        selectedExercise = firstPair.first
+                                        targetGoal = firstPair.second
+                                        if (isCameraPermissionGranted.value) {
+                                            activeScreen = "workout"
+                                        } else {
+                                            requestPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                        }
                                     }
                                 },
                                 onDeleteSession = { id ->
@@ -105,9 +156,24 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             )
                         }
                         "workout" -> {
+                            val currentRoutine = prePlannedRoutines.find { it.id == activeRoutineId }
+                            val isCustom = customRoutineList.isNotEmpty()
+                            val totalEx = if (isCustom) customRoutineTotalSize else (currentRoutine?.exercises?.size ?: 0)
+                            val currentIdx = if (isCustom) {
+                                customRoutineTotalSize - customRoutineList.size + 1
+                            } else {
+                                if (totalEx > 0) totalEx - remainingExercises.size else 0
+                            }
+                            val routineProgress = if (isCustom || currentRoutine != null) {
+                                "Exercise $currentIdx of $totalEx"
+                            } else null
+                            val nameOfRoutine = if (isCustom) customRoutineName else currentRoutine?.name
+
                             WorkoutScreen(
                                 exerciseType = selectedExercise,
                                 targetRepGoal = targetGoal,
+                                routineName = nameOfRoutine,
+                                routineProgress = routineProgress,
                                 onEndSession = { reps, avgScore, duration, goal, repHistory ->
                                     summaryReps = reps
                                     summaryAvgScore = avgScore
@@ -151,13 +217,46 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 )
                                 viewModel.insertSession(newSession)
                                 showSummaryDialog = false
-                                activeScreen = "dashboard"
+                                
+                                if (customRoutineList.isNotEmpty()) {
+                                    val nextRemaining = customRoutineList.drop(1)
+                                    customRoutineList = nextRemaining
+                                    if (nextRemaining.isNotEmpty()) {
+                                        val nextPair = nextRemaining.first()
+                                        selectedExercise = nextPair.first
+                                        targetGoal = nextPair.second
+                                        activeScreen = "workout"
+                                    } else {
+                                        customRoutineName = null
+                                        customRoutineTotalSize = 0
+                                        activeScreen = "dashboard"
+                                    }
+                                } else if (remainingExercises.isNotEmpty()) {
+                                    val nextEx = remainingExercises.first()
+                                    selectedExercise = nextEx
+                                    targetGoal = ExerciseRulesRegistry.getInfo(nextEx)?.defaultGoal ?: 10
+                                    remainingExercises = remainingExercises.drop(1)
+                                    activeScreen = "workout"
+                                } else {
+                                    activeRoutineId = null
+                                    activeScreen = "dashboard"
+                                }
                             },
                             onDiscard = {
+                                activeRoutineId = null
+                                remainingExercises = emptyList()
+                                customRoutineList = emptyList()
+                                customRoutineName = null
+                                customRoutineTotalSize = 0
                                 showSummaryDialog = false
                                 activeScreen = "dashboard"
                             },
                             onDismiss = {
+                                activeRoutineId = null
+                                remainingExercises = emptyList()
+                                customRoutineList = emptyList()
+                                customRoutineName = null
+                                customRoutineTotalSize = 0
                                 showSummaryDialog = false
                                 activeScreen = "dashboard"
                             }
@@ -209,3 +308,50 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 }
+
+data class Routine(
+    val id: String,
+    val name: String,
+    val description: String,
+    val icon: String,
+    val exercises: List<String>
+)
+
+val prePlannedRoutines = listOf(
+    Routine(
+        id = "quick_warmup",
+        name = "Quick Warm-up",
+        description = "Get your heart rate up and joints active.",
+        icon = "🔥",
+        exercises = listOf("jumping_jacks", "arm_circles", "torso_twists", "hip_circles", "high_knees")
+    ),
+    Routine(
+        id = "full_body",
+        name = "Full Body Blast",
+        description = "A complete upper, lower, and core mix.",
+        icon = "⚡",
+        exercises = listOf("jumping_jacks", "squat", "pushup", "lunge", "plank")
+    ),
+    Routine(
+        id = "upper_body",
+        name = "Upper Body Tone",
+        description = "Target shoulders, chest, and arms.",
+        icon = "💪",
+        exercises = listOf("pushup", "pike_pushup", "tricep_dips", "shoulder_taps", "bicep_curl")
+    ),
+    Routine(
+        id = "leg_day",
+        name = "Leg Day Strength",
+        description = "Build strong quads, glutes, and calves.",
+        icon = "🦵",
+        exercises = listOf("squat", "lunge", "sumo_squat", "glute_bridge", "side_lunges", "calf_raises")
+    ),
+    Routine(
+        id = "core_sculpt",
+        name = "Core Sculpt",
+        description = "Strengthen your abs and obliques.",
+        icon = "🎯",
+        exercises = listOf("plank", "side_plank", "bicycle_crunches", "mountain_climbers", "bird_dog")
+    )
+)
+

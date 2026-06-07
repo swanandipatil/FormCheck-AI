@@ -1,5 +1,7 @@
 package com.formcheck.ai.domain.repcounter
 
+import com.formcheck.ai.domain.analyzers.ExerciseRulesRegistry
+
 enum class RepPhase {
     STANDING,
     DESCENDING,
@@ -27,19 +29,10 @@ class RepCounter(val exerciseType: String) {
     private var topThreshold = 145.0
 
     init {
-        when (exerciseType) {
-            "pushup" -> {
-                bottomThreshold = 105.0
-                topThreshold = 150.0
-            }
-            "lunge" -> {
-                bottomThreshold = 110.0
-                topThreshold = 145.0
-            }
-            else -> { // squat
-                bottomThreshold = 110.0
-                topThreshold = 145.0
-            }
+        val info = ExerciseRulesRegistry.getInfo(exerciseType)
+        if (info != null) {
+            bottomThreshold = info.bottomThreshold
+            topThreshold = info.topThreshold
         }
     }
 
