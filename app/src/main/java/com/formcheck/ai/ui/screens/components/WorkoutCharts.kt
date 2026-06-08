@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,7 +49,8 @@ import java.util.Locale
 @Composable
 fun WorkoutTrendChart(
     sessions: List<WorkoutSessionEntity>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    labelColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     val textMeasurer = rememberTextMeasurer()
     val sortedSessions = remember(sessions) {
@@ -149,7 +151,7 @@ fun WorkoutTrendChart(
             val textLayoutResult = textMeasurer.measure(
                 text = labelText,
                 style = TextStyle(
-                    color = InkText,
+                    color = labelColor,
                     fontSize = 9.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     textAlign = TextAlign.Center
@@ -159,7 +161,7 @@ fun WorkoutTrendChart(
                 textMeasurer = textMeasurer,
                 text = labelText,
                 style = TextStyle(
-                    color = InkText,
+                    color = labelColor,
                     fontSize = 9.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     textAlign = TextAlign.Center
@@ -241,7 +243,8 @@ fun WorkoutTrendChart(
 @Composable
 fun RepProgressionBarChart(
     repHistory: List<RepLog>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    labelColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     val textMeasurer = rememberTextMeasurer()
 
@@ -327,7 +330,7 @@ fun RepProgressionBarChart(
             val textLayoutResult = textMeasurer.measure(
                 text = labelText,
                 style = TextStyle(
-                    color = InkText,
+                    color = labelColor,
                     fontSize = 8.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     textAlign = TextAlign.Center
@@ -338,7 +341,7 @@ fun RepProgressionBarChart(
                 textMeasurer = textMeasurer,
                 text = labelText,
                 style = TextStyle(
-                    color = InkText,
+                    color = labelColor,
                     fontSize = 8.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     textAlign = TextAlign.Center

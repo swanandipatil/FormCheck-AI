@@ -73,7 +73,7 @@ fun SessionDetailDialog(
                 .fillMaxWidth()
                 .fillMaxHeight(0.9f)
                 .clip(RoundedCornerShape(16.dp))
-                .background(CreamCanvas)
+                .background(MaterialTheme.colorScheme.background)
                 .border(1.dp, Hairline, RoundedCornerShape(16.dp))
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -89,12 +89,12 @@ fun SessionDetailDialog(
                         Text(
                             text = session.exercise.replaceFirstChar { it.uppercaseChar() } + " Details",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = InkText
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
                             text = session.dateString,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MutedText
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                         )
                     }
 
@@ -102,7 +102,7 @@ fun SessionDetailDialog(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close",
-                            tint = InkText
+                            tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
                 }
@@ -132,7 +132,7 @@ fun SessionDetailDialog(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(SurfaceCard, RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
                                 .border(1.dp, Hairline, RoundedCornerShape(12.dp))
                                 .padding(16.dp)
                         ) {
@@ -140,12 +140,13 @@ fun SessionDetailDialog(
                                 text = "REP-BY-REP PROGRESSION",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MutedText,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                 letterSpacing = 1.sp
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             RepProgressionBarChart(
                                 repHistory = session.repHistory,
+                                labelColor = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(120.dp)
@@ -160,7 +161,7 @@ fun SessionDetailDialog(
                                 text = "INDIVIDUAL REP LOGS",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MutedText,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                 letterSpacing = 1.sp
                             )
                         }
@@ -175,7 +176,7 @@ fun SessionDetailDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(SurfaceCard, RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
                                     .border(1.dp, Hairline, RoundedCornerShape(8.dp))
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -201,7 +202,7 @@ fun SessionDetailDialog(
                                         text = "Repetition ${idx + 1}",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = InkText
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
 
@@ -246,7 +247,7 @@ fun SessionDetailDialog(
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = CoralPrimary,
-                            contentColor = CreamCanvas
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         shape = RoundedCornerShape(8.dp)
                     ) {
@@ -272,13 +273,13 @@ fun SessionDetailDialog(
                     Text(
                         text = "Delete Session Record?",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = InkText
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "This action is permanent and cannot be undone. This session will be removed from your metrics.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MutedText,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
@@ -292,7 +293,7 @@ fun SessionDetailDialog(
                         onClick = { showDeleteConfirmation = false },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = InkText
+                            contentColor = MaterialTheme.colorScheme.onBackground
                         ),
                         border = ButtonDefaults.outlinedButtonBorder(true),
                         shape = RoundedCornerShape(8.dp)
@@ -328,7 +329,7 @@ fun StatWidget(
 ) {
     Column(
         modifier = modifier
-            .background(SurfaceCard, RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
             .border(1.dp, Hairline, RoundedCornerShape(8.dp))
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -337,7 +338,7 @@ fun StatWidget(
             text = label.uppercase(Locale.US),
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
-            color = MutedText,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(4.dp))
@@ -345,7 +346,7 @@ fun StatWidget(
             text = value,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            color = InkText,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
     }

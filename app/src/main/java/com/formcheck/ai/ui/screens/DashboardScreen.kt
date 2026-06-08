@@ -104,48 +104,55 @@ fun DashboardScreen(
             .background(CreamCanvas)
     ) {
         // 1. Top Navigation Bar (FormCheck Style)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .background(CreamCanvas)
-                .border(width = 1.dp, color = Hairline, shape = RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp))
-                .padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .background(CreamCanvas)
+                    .padding(horizontal = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                FormCheckLogo(modifier = Modifier.size(26.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FormCheckLogo(modifier = Modifier.size(26.dp))
+                    Text(
+                        text = "FormCheck",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Light,
+                            letterSpacing = (-0.5).sp
+                        ),
+                        color = InkText
+                    )
+                    Text(
+                        text = "AI",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Normal
+                        ),
+                        color = CoralPrimary
+                    )
+                }
+                
                 Text(
-                    text = "FormCheck",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Light,
-                        letterSpacing = (-0.5).sp
+                    text = "Privacy First",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontSize = 11.sp
                     ),
-                    color = InkText
-                )
-                Text(
-                    text = "AI",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Normal
-                    ),
-                    color = CoralPrimary
+                    color = MutedText,
+                    modifier = Modifier
+                        .border(1.dp, Hairline, RoundedCornerShape(4.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
             }
-            
-            Text(
-                text = "Privacy First",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                    fontSize = 11.sp
-                ),
-                color = MutedText,
+            Spacer(
                 modifier = Modifier
-                    .border(1.dp, Hairline, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Hairline)
             )
         }
 
@@ -178,8 +185,8 @@ fun DashboardScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, Hairline, RoundedCornerShape(16.dp))
-                        .padding(bottom = 24.dp),
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(1.dp, Hairline, RoundedCornerShape(16.dp)),
                     colors = CardDefaults.cardColors(
                         containerColor = SurfaceCard
                     ),
@@ -269,6 +276,7 @@ fun DashboardScreen(
                         StreakTimeline(sessions = sessions)
                     }
                 }
+                Spacer(modifier = Modifier.height(24.dp))
             }
 
             if (activeCategoryDetail == null) {
@@ -291,8 +299,9 @@ fun DashboardScreen(
                             Card(
                                 modifier = Modifier
                                     .width(220.dp)
-                                    .border(1.dp, Hairline, RoundedCornerShape(12.dp))
-                                    .clickable { onStartRoutine(routine.id) },
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { onStartRoutine(routine.id) }
+                                    .border(1.dp, Hairline, RoundedCornerShape(12.dp)),
                                 colors = CardDefaults.cardColors(containerColor = SurfaceCard),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
@@ -842,8 +851,9 @@ fun CategoryFocusCard(
 ) {
     Card(
         modifier = modifier
-            .border(1.dp, Hairline, RoundedCornerShape(16.dp))
-            .clickable { onClick() },
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onClick() }
+            .border(1.dp, Hairline, RoundedCornerShape(16.dp)),
         colors = CardDefaults.cardColors(containerColor = SurfaceCard),
         shape = RoundedCornerShape(16.dp)
     ) {
@@ -931,11 +941,11 @@ fun CategoryExerciseConfigCard(
                     modifier = Modifier
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(Hairline.copy(alpha = 0.5f))
                         .clickable {
                             val step = if (isStaticHold) 5 else 1
                             onGoalChange(maxOf(1, currentGoal - step))
-                        },
+                        }
+                        .background(Hairline.copy(alpha = 0.5f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("−", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = InkText)
@@ -950,11 +960,11 @@ fun CategoryExerciseConfigCard(
                     modifier = Modifier
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(Hairline.copy(alpha = 0.5f))
                         .clickable {
                             val step = if (isStaticHold) 5 else 1
                             onGoalChange(currentGoal + step)
-                        },
+                        }
+                        .background(Hairline.copy(alpha = 0.5f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("+", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = InkText)
@@ -966,8 +976,8 @@ fun CategoryExerciseConfigCard(
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(CoralPrimary)
-                .clickable { onStart() },
+                .clickable { onStart() }
+                .background(CoralPrimary),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -990,9 +1000,10 @@ fun ExerciseStartCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onStart(exerciseKey) }
             .background(SurfaceCard, shape = RoundedCornerShape(12.dp))
             .border(1.dp, Hairline, shape = RoundedCornerShape(12.dp))
-            .clickable { onStart(exerciseKey) }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -1074,9 +1085,10 @@ fun HistoryCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onClick() }
             .background(CreamCanvas, shape = RoundedCornerShape(12.dp))
             .border(1.dp, Hairline, shape = RoundedCornerShape(12.dp))
-            .clickable { onClick() }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween

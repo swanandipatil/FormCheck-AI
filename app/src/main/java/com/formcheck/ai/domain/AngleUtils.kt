@@ -49,20 +49,36 @@ object AngleUtils {
     }
 
     /**
-     * Smooths current landmarks coordinates based on previous landmarks using Exponential Moving Average.
+     * Smooths landmark coordinates using a velocity-adaptive Exponential Moving Average.
+     *
+     * When a landmark moves a large distance between frames (fast motion), the alpha
+     * is raised toward [maxAlpha] so tracking stays responsive. When movement is small
+     * (jitter / noise), the alpha stays near [baseAlpha] to aggressively damp noise.
+     *
+     * @param baseAlpha  Minimum smoothing factor (applied when the joint is nearly still).
+     *                   Lower = smoother / more lag at rest.
+     * @param velocityScale  How much each unit of normalised-space delta increases alpha.
+     * @param maxAlpha   Upper bound on adaptive alpha (prevents over-following).
      */
     fun smoothLandmarks(
         current: List<Point3D>,
         previous: List<Point3D>?,
-        alpha: Float = 0.55f
+        baseAlpha: Float = 0.40f,
+        velocityScale: Float = 4.0f,
+        maxAlpha: Float = 0.85f
     ): List<Point3D> {
         if (previous == null || previous.size != current.size) return current
         return current.mapIndexed { idx, currPoint ->
             val prevPoint = previous[idx]
+            val dx = currPoint.x - prevPoint.x
+            val dy = currPoint.y - prevPoint.y
+            val delta = sqrt((dx * dx + dy * dy).toDouble()).toFloat()
+            // Scale alpha with velocity, clamped to [baseAlpha, maxAlpha]
+            val adaptiveAlpha = (baseAlpha + velocityScale * delta).coerceIn(baseAlpha, maxAlpha)
             Point3D(
-                x = alpha * currPoint.x + (1f - alpha) * prevPoint.x,
-                y = alpha * currPoint.y + (1f - alpha) * prevPoint.y,
-                z = alpha * currPoint.z + (1f - alpha) * prevPoint.z,
+                x = adaptiveAlpha * currPoint.x + (1f - adaptiveAlpha) * prevPoint.x,
+                y = adaptiveAlpha * currPoint.y + (1f - adaptiveAlpha) * prevPoint.y,
+                z = adaptiveAlpha * currPoint.z + (1f - adaptiveAlpha) * prevPoint.z,
                 visibility = currPoint.visibility
             )
         }

@@ -50,7 +50,7 @@ fun SummaryDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(CreamCanvas)
+                .background(MaterialTheme.colorScheme.background)
                 .border(1.dp, Hairline, RoundedCornerShape(16.dp))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -58,7 +58,7 @@ fun SummaryDialog(
             Text(
                 text = "Workout Complete",
                 style = MaterialTheme.typography.displaySmall,
-                color = InkText,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
             )
 
@@ -67,7 +67,7 @@ fun SummaryDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(SurfaceCard, RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -75,24 +75,24 @@ fun SummaryDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Total Reps", style = MaterialTheme.typography.bodyLarge, color = MutedText)
-                    Text("$reps", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = InkText)
+                    Text("Total Reps", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    Text("$reps", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Average Score", style = MaterialTheme.typography.bodyLarge, color = MutedText)
-                    Text("$avgScore%", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = InkText)
+                    Text("Average Score", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    Text("$avgScore%", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Duration", style = MaterialTheme.typography.bodyLarge, color = MutedText)
-                    Text(durationText, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = InkText)
+                    Text("Duration", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    Text(durationText, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
                 }
             }
 
@@ -106,7 +106,7 @@ fun SummaryDialog(
                     onClick = onDiscard,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = InkText
+                        contentColor = MaterialTheme.colorScheme.onBackground
                     ),
                     shape = RoundedCornerShape(8.dp),
                     border = ButtonDefaults.outlinedButtonBorder(true)
@@ -121,7 +121,7 @@ fun SummaryDialog(
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = CoralPrimary,
-                        contentColor = CreamCanvas
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     shape = RoundedCornerShape(8.dp)
                 ) {

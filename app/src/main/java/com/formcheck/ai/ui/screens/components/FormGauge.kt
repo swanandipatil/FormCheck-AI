@@ -24,7 +24,8 @@ fun FormGauge(
     score: Int,
     modifier: Modifier = Modifier,
     size: Dp = 100.dp,
-    strokeWidth: Dp = 8.dp
+    strokeWidth: Dp = 8.dp,
+    textColor: Color = Color.Unspecified
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = score / 100f,
@@ -63,7 +64,7 @@ fun FormGauge(
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp
             ),
-            color = MaterialTheme.colorScheme.onBackground
+            color = if (textColor != Color.Unspecified) textColor else MaterialTheme.colorScheme.onBackground
         )
     }
 }

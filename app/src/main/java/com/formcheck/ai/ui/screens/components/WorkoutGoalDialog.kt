@@ -59,7 +59,7 @@ fun WorkoutGoalDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(CreamCanvas)
+                .background(MaterialTheme.colorScheme.background)
                 .border(1.dp, Hairline, RoundedCornerShape(16.dp))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -67,7 +67,7 @@ fun WorkoutGoalDialog(
             Text(
                 text = "Set Target Rep Goal",
                 style = MaterialTheme.typography.displaySmall,
-                color = InkText,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
             )
 
@@ -76,7 +76,7 @@ fun WorkoutGoalDialog(
             Text(
                 text = "Target reps for ${exerciseName.replaceFirstChar { it.uppercaseChar() }}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedText,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                 textAlign = TextAlign.Center
             )
 
@@ -93,13 +93,13 @@ fun WorkoutGoalDialog(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) CoralPrimary else SurfaceCard)
-                            .border(1.dp, if (isSelected) CoralPrimary else Hairline, RoundedCornerShape(8.dp))
                             .clickable {
                                 selectedGoal = preset
                                 isCustomSelected = false
                                 customGoalText = ""
                             }
+                            .background(if (isSelected) CoralPrimary else MaterialTheme.colorScheme.surface)
+                            .border(1.dp, if (isSelected) CoralPrimary else Hairline, RoundedCornerShape(8.dp))
                             .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -108,7 +108,7 @@ fun WorkoutGoalDialog(
                             style = MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = if (isSelected) CreamCanvas else InkText
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -136,9 +136,9 @@ fun WorkoutGoalDialog(
                     focusedBorderColor = CoralPrimary,
                     unfocusedBorderColor = Hairline,
                     focusedLabelColor = CoralPrimary,
-                    unfocusedLabelColor = MutedText,
-                    focusedTextColor = InkText,
-                    unfocusedTextColor = InkText
+                    unfocusedLabelColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onBackground
                 ),
                 shape = RoundedCornerShape(8.dp)
             )
@@ -154,7 +154,7 @@ fun WorkoutGoalDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = InkText
+                        contentColor = MaterialTheme.colorScheme.onBackground
                     ),
                     shape = RoundedCornerShape(8.dp),
                     border = ButtonDefaults.outlinedButtonBorder(true)
@@ -176,7 +176,7 @@ fun WorkoutGoalDialog(
                     modifier = Modifier.weight(1.2f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = CoralPrimary,
-                        contentColor = CreamCanvas
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     shape = RoundedCornerShape(8.dp)
                 ) {

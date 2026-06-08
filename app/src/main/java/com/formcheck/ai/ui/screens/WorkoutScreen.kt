@@ -3,6 +3,7 @@ package com.formcheck.ai.ui.screens
 import android.util.Log
 import android.util.Size
 import androidx.annotation.OptIn
+import java.util.concurrent.atomic.AtomicReference
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
@@ -20,12 +21,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.formcheck.ai.data.RepLog
+import com.formcheck.ai.domain.AngleUtils
 import com.formcheck.ai.domain.Point3D
 import com.formcheck.ai.domain.analyzers.FormState
 import com.formcheck.ai.domain.analyzers.LungeAnalyzer
@@ -114,6 +120,9 @@ fun WorkoutScreen(
     var srcHeight by remember { mutableIntStateOf(0) }
     var formState by remember { mutableStateOf<FormState?>(null) }
 
+    // Thread-safe reference to the previous frame's (smoothed) landmarks for EMA
+    val previousLandmarksRef = remember { AtomicReference<List<Point3D>?>(null) }
+
     val isStaticHold = remember(exerciseType) {
         ExerciseRulesRegistry.getInfo(exerciseType)?.isStaticHold == true
     }
@@ -167,7 +176,14 @@ fun WorkoutScreen(
             onPoseDetected = { landmarks, width, height ->
                 srcWidth = width
                 srcHeight = height
-                currentLandmarks = landmarks
+
+                // Apply velocity-adaptive EMA smoothing on the camera thread
+                val smoothed = AngleUtils.smoothLandmarks(
+                    current  = landmarks,
+                    previous = previousLandmarksRef.get()
+                )
+                previousLandmarksRef.set(smoothed)
+                currentLandmarks = smoothed
 
                 val isBodyVisible = landmarks.isNotEmpty() &&
                         listOf(11, 12, 23, 24, 25, 26, 27, 28).all {
@@ -180,7 +196,7 @@ fun WorkoutScreen(
 
                 if (workoutState == WorkoutState.ACTIVE) {
                     // Analyze current frame posture
-                    val frameState = ExerciseRulesRegistry.analyze(exerciseType, landmarks, currentPhaseString)
+                    val frameState = ExerciseRulesRegistry.analyze(exerciseType, smoothed, currentPhaseString)
 
                     if (frameState.isValid) {
                         formState = frameState
@@ -257,7 +273,7 @@ fun WorkoutScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -280,12 +296,14 @@ fun WorkoutScreen(
                     }
                 }
                 if (routineName != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = routineName,
                         color = Color.White.copy(alpha = 0.5f),
                         fontSize = 12.sp
                     )
                 }
+                Spacer(modifier = Modifier.height(2.dp))
                 val min = elapsedSeconds / 60
                 val sec = elapsedSeconds % 60
                 Text(
@@ -319,11 +337,15 @@ fun WorkoutScreen(
                     containerColor = CoralPrimary,
                     contentColor = CreamCanvas
                 ),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.height(36.dp)
             ) {
-                Text("End Session", fontSize = 14.sp)
+                Text("End Session", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
+        
+        Spacer(modifier = Modifier.height(4.dp))
 
         // 2. Camera View & Overlay (Aspect Ratio locked to 4:3 or full weight fill)
         Box(
@@ -465,11 +487,13 @@ fun WorkoutScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Form Score Circular Gauge
                 Box(
@@ -477,18 +501,23 @@ fun WorkoutScreen(
                         .background(SurfaceDark.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                         .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
                         .padding(16.dp)
-                        .weight(1.2f),
+                        .weight(1.2f)
+                        .fillMaxHeight(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
                         Text(
                             text = "FORM SCORE",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White.copy(alpha = 0.5f)
+                            color = Color.White.copy(alpha = 0.5f),
+                            letterSpacing = 0.5.sp
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        FormGauge(score = formState?.overallScore ?: 0, size = 80.dp)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        FormGauge(score = formState?.overallScore ?: 0, size = 80.dp, textColor = Color.White)
                     }
                 }
 
@@ -499,79 +528,103 @@ fun WorkoutScreen(
                         .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
                         .padding(16.dp)
                         .weight(1f)
+                        .fillMaxHeight()
                         .heightIn(min = 116.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
                         Text(
                             text = if (isStaticHold) "HOLD TIME" else "REPETITIONS",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White.copy(alpha = 0.5f)
+                            color = Color.White.copy(alpha = 0.5f),
+                            letterSpacing = 0.5.sp
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (isStaticHold) "$elapsedSeconds / ${currentTargetGoal}s" else "$repsCount / $currentTargetGoal",
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
                             color = CoralPrimary
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
                         
                         // Goal Adjuster
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(top = 2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(
-                                text = "−",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White.copy(alpha = 0.7f),
+                            Box(
                                 modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.1f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                                     .clickable {
                                         if (currentTargetGoal > 5) {
                                             currentTargetGoal -= 5
                                         } else if (currentTargetGoal > 1) {
                                             currentTargetGoal -= 1
                                         }
-                                    }
-                                    .padding(horizontal = 6.dp)
-                            )
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "−",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                            
                             Text(
                                 text = "GOAL",
-                                fontSize = 9.sp,
-                                color = Color.White.copy(alpha = 0.4f),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "+",
-                                fontSize = 18.sp,
+                                fontSize = 10.sp,
+                                color = Color.White.copy(alpha = 0.5f),
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White.copy(alpha = 0.7f),
+                                letterSpacing = 0.5.sp
+                            )
+                            
+                            Box(
                                 modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.1f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                                     .clickable {
                                         if (currentTargetGoal >= 5) {
                                             currentTargetGoal += 5
                                         } else {
                                             currentTargetGoal += 1
                                         }
-                                    }
-                                    .padding(horizontal = 6.dp)
-                            )
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "+",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
                         }
 
                         if (!isStaticHold) {
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = currentPhaseString.uppercase(),
-                                fontSize = 9.sp,
-                                color = Color.White.copy(alpha = 0.4f),
-                                fontWeight = FontWeight.SemiBold
+                                fontSize = 10.sp,
+                                color = Color.White.copy(alpha = 0.6f),
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp
                             )
                         }
 
                         if (activeCombo >= 2) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -598,10 +651,7 @@ fun WorkoutScreen(
             formState?.let { fs ->
                 CheckpointList(
                     checkpoints = fs.checkpoints,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
